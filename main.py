@@ -14,7 +14,7 @@ def read_root():
 def check_status(db: Session = Depends(get_db)):
     try:
         result = db.execute(text("SELECT 1"))
-        return {"message": "Connection successful!", "result": result.scalar()}
+        return {"message": "Connection successful!"}
     except Exception as e:
         return {"error": str(e)}
     
