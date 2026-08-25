@@ -4,7 +4,7 @@ from config.database import get_db
 from sqlalchemy.orm import Session
 from routes import users
 
-app = FastAPI()
+app = FastAPI(title="Learning FastAPI")
 
 @app.get("/")
 def read_root():
