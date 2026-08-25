@@ -22,7 +22,7 @@ def get_users(db: Session = Depends(get_db)):
         return {"error": str(e)}
     
 # Get User by ID 
-@router.get("/{user_id}")
+@router.get("/get/{user_id}")
 def get_user(user_id: int, db: Session = Depends(get_db)):
     try:
         result = db.execute(select(User).where(User.id == user_id))
