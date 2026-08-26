@@ -48,3 +48,35 @@ def create_user(user: UserCreate, db: Session = Depends(get_db)):
         if "UniqueViolation" in str(e):
             return {"error": "Email already exists"}
         return {"error": str(e)}
+    
+@router.put("/update/{user_id}")
+def update_user(user_id: int, user: UserCreate, db: Session = Depends(get_db)):
+    try:
+        result = db.execute(select(User).where(User.id == user_id))
+        db_user = result.scalar()
+        if db_user:
+            for key, value in user.model_dump().items():
+                setattr(db_user, key, value)
+            db.commit()
+            db.refresh(db_user)
+            return {"user": UserResponse.model_validate(db_user).model_dump()}
+        else:
+            return {"error": "User not found"}
+    except Exception as e:
+        db.rollback()
+        return {"error": str(e)}
+    
+@router.delete("/delete/{user_id}")
+def delete_user(user_id: int, db: Session = Depends(get_db)):
+    try:
+        result = db.execute(select(User).where(User.id == user_id))
+        db_user = result.scalar()
+        if db_user:
+            db.delete(db_user)
+            db.commit()
+            return {"message": "User deleted successfully"}
+        else:
+            return {"error": "User not found"}
+    except Exception as e:
+        db.rollback()
+        return {"error": str(e)}
