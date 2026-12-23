@@ -1,15 +1,18 @@
 # FastAPI User Management API
 
-A learning project built with FastAPI and SQLAlchemy that provides basic CRUD operations for users stored in a PostgreSQL database.
+A polished beginner-friendly portfolio project built with FastAPI and SQLAlchemy. It demonstrates JWT authentication, password hashing, paginated user listings, profile management, and PostgreSQL/SQLite database support.
 
 ## Features
 
-- FastAPI application with automatic interactive API documentation
-- PostgreSQL database connection through SQLAlchemy
-- User create, read, update, and delete operations
-- Pydantic request and response schemas
-- Database startup check endpoint
-- Automatic creation of the `users` table
+- JWT-based registration and login
+- Argon2 password hashing
+- Protected routes using Bearer tokens
+- User profile lookup, update, search, pagination, and account deletion
+- FastAPI automatic Swagger UI and ReDoc documentation
+- SQLAlchemy database support for PostgreSQL or SQLite
+- Pydantic request and response validation
+- Database health and status endpoints
+- Automatic table creation for local development
 
 ## Technology Stack
 
@@ -17,7 +20,10 @@ A learning project built with FastAPI and SQLAlchemy that provides basic CRUD op
 - FastAPI
 - SQLAlchemy
 - Pydantic
-- PostgreSQL
+- PostgreSQL or SQLite
+- PyJWT
+- Argon2
+- python-dotenv
 - Uvicorn
 
 ## Project Structure
@@ -25,11 +31,15 @@ A learning project built with FastAPI and SQLAlchemy that provides basic CRUD op
 ```text
 .
 ├── config/
-│   └── database.py       # PostgreSQL engine and database session setup
+│   └── database.py       # Database engine and session setup
+├── core/
+│   ├── dependencies.py   # JWT authentication dependency
+│   └── security.py       # Password hashing and JWT helpers
 ├── models/
 │   └── users.py          # SQLAlchemy User model
 ├── routes/
-│   └── users.py          # User API routes
+│   ├── auth.py           # Registration and login routes
+│   └── users.py          # Protected user routes
 ├── schemas/
 │   └── users.py          # Pydantic create and response schemas
 ├── main.py               # FastAPI application entry point
@@ -39,7 +49,7 @@ A learning project built with FastAPI and SQLAlchemy that provides basic CRUD op
 ## Prerequisites
 
 - Python 3.10 or newer
-- A PostgreSQL database
+- PostgreSQL (optional; SQLite is used by default)
 - `pip` or another Python package installer
 
 ## Installation
@@ -67,26 +77,30 @@ On Windows PowerShell, activate it with:
 3. Install the required packages:
 
 ```bash
-python -m pip install fastapi sqlalchemy psycopg2-binary pydantic uvicorn poethepoet
+python -m pip install -e ".[dev]"
 ```
 
 ## Database Configuration
 
-The database connection is configured in `config/database.py` with the `DB_URL` variable. Replace it with a valid PostgreSQL SQLAlchemy URL before starting the application:
+Copy `.env.example` to `.env` and update the values:
 
-```python
-DB_URL = "postgresql+psycopg2://USER:PASSWORD@HOST:5432/DATABASE"
+```bash
+cp .env.example .env
 ```
 
-Example:
+SQLite is used by default, so no database server is required for local development:
 
 ```text
-postgresql+psycopg2://postgres:password@localhost:5432/learnfastapi
+DATABASE_URL=sqlite:///./fastapi.db
 ```
 
-Do not commit real database credentials. For a production or shared environment, move the connection URL to an environment variable and load it securely.
+For PostgreSQL, set a SQLAlchemy PostgreSQL URL:
 
-When the application starts, SQLAlchemy creates the `users` table if it does not already exist.
+```text
+DATABASE_URL=postgresql+psycopg2://USER:PASSWORD@HOST:5432/DATABASE
+```
+
+Set `JWT_SECRET_KEY` to a long random value. Never commit `.env` or production credentials.
 
 ## Running the Application
 
@@ -113,41 +127,56 @@ The API will be available at:
 | Method | Endpoint | Description |
 | --- | --- | --- |
 | `GET` | `/` | Welcome message |
-| `GET` | `/status` | Check the PostgreSQL connection |
-| `GET` | `/users/` | List all users |
-| `GET` | `/users/get/{user_id}` | Get a user by ID |
-| `POST` | `/users/add` | Create a user |
-| `PUT` | `/users/update/{user_id}` | Update a user |
-| `DELETE` | `/users/delete/{user_id}` | Delete a user |
+| `GET` | `/health` | Basic service health check |
+| `GET` | `/status` | Check the database connection |
+| `POST` | `/auth/register` | Register a user |
+| `POST` | `/auth/login` | Log in and receive a JWT |
+| `GET` | `/auth/me` | Get the authenticated user |
+| `GET` | `/users/` | Search and list users with pagination |
+| `GET` | `/users/me` | Get the current user profile |
+| `GET` | `/users/{user_id}` | Get a user by ID |
+| `PUT` | `/users/me` | Update the current user profile |
+| `DELETE` | `/users/me` | Delete the current user account |
 
-## User Payload
+## Authentication
 
-Create and update requests use the following JSON shape:
-
-```json
-{
-  "firstName": "Ada",
-  "lastName": "Lovelace",
-  "email": "ada@example.com",
-  "age": 36
-}
-```
-
-Example create request:
+Register a user:
 
 ```bash
-curl -X POST "http://127.0.0.1:8000/users/add" \
+curl -X POST "http://127.0.0.1:8000/auth/register" \
   -H "Content-Type: application/json" \
   -d '{
     "firstName": "Ada",
     "lastName": "Lovelace",
     "email": "ada@example.com",
+    "password": "strong-password",
     "age": 36
   }'
 ```
 
+Log in to receive an access token:
+
+```bash
+curl -X POST "http://127.0.0.1:8000/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "ada@example.com",
+    "password": "strong-password"
+  }'
+```
+
+Use the returned token in protected requests:
+
+```bash
+curl "http://127.0.0.1:8000/users/me" \
+  -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
+```
+
+Tokens expire after 30 minutes by default. This can be changed with `JWT_ACCESS_TOKEN_EXPIRE_MINUTES`.
+
 ## Development Notes
 
-- The application title is `Learning FastAPI`.
-- API route errors are currently returned as JSON error objects rather than raised HTTP exceptions.
-- The project has no test suite or dependency lock file yet.
+- Passwords are hashed with Argon2 and are never stored in plain text.
+- Protected endpoints require `Authorization: Bearer <token>`.
+- The included SQLite default is intended for local learning and development.
+- SQLAlchemy `create_all` creates missing tables; use a migration tool before changing schemas in production.

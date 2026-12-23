@@ -1,22 +1,45 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException, status
 from sqlalchemy import text
-from config.database import get_db
 from sqlalchemy.orm import Session
-from routes import users
 
-app = FastAPI(title="Learning FastAPI")
+from config.database import engine, get_db
+from models.users import Base
+from routes import auth, users
 
-@app.get("/")
+app = FastAPI(
+    title="FastAPI User API",
+    description="A beginner-friendly user management API with JWT authentication.",
+    version="1.0.0",
+)
+
+Base.metadata.create_all(bind=engine)
+
+
+@app.get("/", tags=["health"])
 def read_root():
-    return {"message": "Welcome to the FastAPI application!"}
+    return {
+        "name": "FastAPI User API",
+        "message": "Welcome to the API!",
+        "documentation": "/docs",
+    }
 
-@app.get("/status")
+
+@app.get("/health", tags=["health"])
+def health_check():
+    return {"status": "ok"}
+
+
+@app.get("/status", tags=["health"])
 def check_status(db: Session = Depends(get_db)):
     try:
-        result = db.execute(text("SELECT 1"))
-        return {"message": "Connection successful!"}
-    except Exception as e:
-        return {"error": str(e)}
-    
-    
+        db.execute(text("SELECT 1"))
+        return {"status": "ok", "message": "Database connection successful"}
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection failed",
+        )
+
+
+app.include_router(auth.router)
 app.include_router(users.router)

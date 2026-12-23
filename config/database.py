@@ -1,16 +1,23 @@
+import os
+
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-import models.users
 
-DB_URL = "postgresql://learnFastAPI:AJPerry1@centos.dageco.in:5432/learnfastapi"
+load_dotenv()
 
-engine = create_engine(DB_URL)
-Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+DB_URL = os.getenv("DATABASE_URL", "sqlite:///./fastapi.db")
 
-models.users.Base.metadata.create_all(bind=engine)
+engine_options = {}
+if DB_URL.startswith("sqlite"):
+    engine_options["connect_args"] = {"check_same_thread": False}
+
+engine = create_engine(DB_URL, **engine_options)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
 
 def get_db():
-    db = Session()
+    db = SessionLocal()
     try:
         yield db
     finally:
