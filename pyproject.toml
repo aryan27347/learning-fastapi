@@ -1,0 +1,2 @@
+[tool.poe.tasks]
+start="uvicorn main:app --reload"
